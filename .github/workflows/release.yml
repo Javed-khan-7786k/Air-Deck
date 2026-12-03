@@ -1,0 +1,62 @@
+name: Build & Release AirDeck APKs
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit & integration tests and build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew test assembleDebug --no-daemon
+
+      - name: Prepare release APKs
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          mkdir -p release-assets
+          cp controller/build/outputs/apk/debug/controller-debug.apk "release-assets/AirDeck-Controller-${TAG}.apk"
+          cp target/build/outputs/apk/debug/target-debug.apk "release-assets/AirDeck-Target-${TAG}.apk"
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/*.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/*.apk \
+              --title "AirDeck ${RELEASE_TAG}" \
+              --notes "Native Android Wireless Keyboard & Mouse Controller + Target Companion (${RELEASE_TAG}). Install AirDeck-Controller-${RELEASE_TAG}.apk on Device A and AirDeck-Target-${RELEASE_TAG}.apk on Device B."
+          fi
