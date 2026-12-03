@@ -27,8 +27,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle caching
         uses: gradle/actions/setup-gradle@v4
@@ -60,3 +63,4 @@ jobs:
               --title "AirDeck ${RELEASE_TAG}" \
               --notes "Native Android Wireless Keyboard & Mouse Controller + Target Companion (${RELEASE_TAG}). Install AirDeck-Controller-${RELEASE_TAG}.apk on Device A and AirDeck-Target-${RELEASE_TAG}.apk on Device B."
           fi
+
