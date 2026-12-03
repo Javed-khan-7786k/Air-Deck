@@ -1,0 +1,11 @@
+---
+description: AirDeck Android wireless keyboard & mouse project guidelines
+globs: "**/*"
+alwaysApply: true
+---
+
+Refer to `AGENTS.md` and `docs/ARCHITECTURE.md` for full architecture, protocol schema, and Android API constraints.
+- Put shared event models, validation, and coordinate math in `:protocol`.
+- Put Device A input UI and WebSocket client in `:controller`.
+- Put Device B foreground server, overlay, Accessibility, and IME services in `:target`.
+- Verify changes with `.\gradlew.bat test assembleDebug --no-daemon`.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirDeck Target</string>
+    <string name="accessibility_service_label">AirDeck Remote Input Service</string>
+    <string name="accessibility_service_description">Executes wireless pointer clicks, drags, scrolling, system navigation (Back/Home/Recents), and fallback text actions sent from your paired AirDeck controller.</string>
+    <string name="ime_service_label">AirDeck Remote Keyboard</string>
+    <string name="notification_channel_name">AirDeck Receiver Service</string>
+</resources>
+
