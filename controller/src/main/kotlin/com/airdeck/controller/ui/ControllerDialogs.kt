@@ -310,7 +310,9 @@ fun ControllerSettingsDialog(
     onShowMouseButtonsChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onThemeModeChange: (ControllerThemeMode) -> Unit,
-    onLayoutModeChange: (LayoutMode) -> Unit
+    onLayoutModeChange: (LayoutMode) -> Unit,
+    onCodingBarChange: (Boolean) -> Unit,
+    onSplitRatioPreset: (Float) -> Unit
 ) {
     val s = state.settings
     AlertDialog(
@@ -337,6 +339,25 @@ fun ControllerSettingsDialog(
                         )
                     }
                 }
+
+                if (state.layoutMode == LayoutMode.SPLIT) {
+                    Text("Landscape Split Preset", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            0.72f to "72 / 28 Coding",
+                            0.58f to "58 / 42 Balanced",
+                            0.80f to "80 / 20 Max Keys"
+                        ).forEach { (ratio, label) ->
+                            FilterChip(
+                                selected = kotlin.math.abs(s.splitRatio - ratio) < 0.03f,
+                                onClick = { onSplitRatioPreset(ratio) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+
+                SettingToggleRow("Coding Symbols Row ({ } [ ] ( ) ; : ' \")", s.codingBarEnabled, onCodingBarChange)
 
                 Text("Pointer Speed: ${"%.2f".format(s.pointerSensitivity)}x")
                 Slider(

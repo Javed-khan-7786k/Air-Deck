@@ -78,10 +78,10 @@ fun TouchpadArea(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(ControllerPalette.chassisSurface())
-            .border(1.dp, ControllerPalette.chassisBorder(), RoundedCornerShape(16.dp))
-            .padding(6.dp)
+            .border(1.dp, ControllerPalette.chassisBorder(), RoundedCornerShape(14.dp))
+            .padding(4.dp)
     ) {
         Box(
             modifier = Modifier
@@ -254,16 +254,17 @@ fun TouchpadArea(
         }
 
         if (showMouseButtons) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
+            val compactButtons = padSize.width < 320
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .height(34.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 MouseHardwareButton(
-                    label = "Left Click",
-                    modifier = Modifier.weight(1.15f),
+                    label = if (compactButtons) "L-Click" else "Left Click",
+                    modifier = Modifier.weight(1.1f),
                     onDown = {
                         pulse()
                         onPointerDown(MouseButton.LEFT)
@@ -271,8 +272,8 @@ fun TouchpadArea(
                     onUp = { onPointerUp(MouseButton.LEFT) }
                 )
                 MouseHardwareButton(
-                    label = "Right Click",
-                    modifier = Modifier.weight(0.85f),
+                    label = if (compactButtons) "R-Click" else "Right Click",
+                    modifier = Modifier.weight(0.9f),
                     onDown = {
                         pulse()
                         onRightClick()

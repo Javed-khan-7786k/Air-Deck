@@ -44,7 +44,8 @@ data class ControllerSettings(
     val hapticFeedback: Boolean = true,
     val keyboardEnabled: Boolean = true,
     val mouseEnabled: Boolean = true,
-    val splitRatio: Float = 0.56f,
+    val codingBarEnabled: Boolean = true,
+    val splitRatio: Float = 0.72f,
     val themeMode: ControllerThemeMode = ControllerThemeMode.DARK,
     val savedTargets: List<SavedTargetDevice> = emptyList()
 )
@@ -64,6 +65,7 @@ class ControllerPreferencesRepository(private val context: Context) {
         val HAPTICS = booleanPreferencesKey("haptic_feedback")
         val KEYBOARD_ENABLED = booleanPreferencesKey("keyboard_enabled")
         val MOUSE_ENABLED = booleanPreferencesKey("mouse_enabled")
+        val CODING_BAR_ENABLED = booleanPreferencesKey("coding_bar_enabled")
         val SPLIT_RATIO = floatPreferencesKey("split_ratio")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SAVED_TARGETS = stringPreferencesKey("saved_targets_json")
@@ -90,7 +92,8 @@ class ControllerPreferencesRepository(private val context: Context) {
             hapticFeedback = prefs[Keys.HAPTICS] ?: true,
             keyboardEnabled = prefs[Keys.KEYBOARD_ENABLED] ?: true,
             mouseEnabled = prefs[Keys.MOUSE_ENABLED] ?: true,
-            splitRatio = prefs[Keys.SPLIT_RATIO] ?: 0.56f,
+            codingBarEnabled = prefs[Keys.CODING_BAR_ENABLED] ?: true,
+            splitRatio = prefs[Keys.SPLIT_RATIO] ?: 0.72f,
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ControllerThemeMode.valueOf(it) }.getOrNull() }
                 ?: ControllerThemeMode.DARK,
@@ -143,8 +146,12 @@ class ControllerPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateCodingBarEnabled(enabled: Boolean) {
+        context.controllerDataStore.edit { it[Keys.CODING_BAR_ENABLED] = enabled }
+    }
+
     suspend fun updateSplitRatio(ratio: Float) {
-        context.controllerDataStore.edit { it[Keys.SPLIT_RATIO] = ratio.coerceIn(0.35f, 0.72f) }
+        context.controllerDataStore.edit { it[Keys.SPLIT_RATIO] = ratio.coerceIn(0.42f, 0.82f) }
     }
 
     suspend fun updateThemeMode(mode: ControllerThemeMode) {

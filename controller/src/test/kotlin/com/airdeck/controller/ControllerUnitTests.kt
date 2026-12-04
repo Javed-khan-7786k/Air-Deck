@@ -28,6 +28,9 @@ class ControllerUnitTests {
             settings = ControllerSettings(keyboardEnabled = false, mouseEnabled = true)
         )
         assertEquals(LayoutMode.TOUCHPAD_ONLY, touchpadOnly.layoutMode)
+
+        assertTrue(split.settings.codingBarEnabled)
+        assertEquals(0.72f, split.settings.splitRatio, 0.001f)
     }
 
     @Test

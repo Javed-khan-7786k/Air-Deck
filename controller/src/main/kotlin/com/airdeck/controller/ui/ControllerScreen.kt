@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Link
@@ -87,8 +88,8 @@ fun ControllerScreen(
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
             .displayCutoutPadding()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         TopControlBar(
             state = state,
@@ -97,6 +98,7 @@ fun ControllerScreen(
                 showConnectDialog = true
             },
             onDisconnect = { viewModel.disconnect() },
+            onToggleCodingBar = { viewModel.toggleCodingBar() },
             onToggleKeyboard = { viewModel.toggleKeyboard() },
             onToggleMouse = { viewModel.toggleMouse() },
             onOpenSettings = { showSettingsDialog = true },
@@ -142,6 +144,7 @@ fun ControllerScreen(
                 LayoutMode.KEYBOARD_ONLY -> {
                     KeyboardArea(
                         modifier = Modifier.fillMaxSize(),
+                        codingBarEnabled = state.settings.codingBarEnabled,
                         hapticsEnabled = state.settings.hapticFeedback,
                         onTextInput = { text, mask -> viewModel.sendTextInput(text, mask) },
                         onKeyPress = { code, mask -> viewModel.sendKeyPress(code, mask) },
@@ -181,6 +184,7 @@ fun ControllerScreen(
                                 modifier = Modifier
                                     .weight(splitWeight)
                                     .fillMaxHeight(),
+                                codingBarEnabled = state.settings.codingBarEnabled,
                                 hapticsEnabled = state.settings.hapticFeedback,
                                 onTextInput = { text, mask -> viewModel.sendTextInput(text, mask) },
                                 onKeyPress = { code, mask -> viewModel.sendKeyPress(code, mask) },
@@ -190,7 +194,7 @@ fun ControllerScreen(
                             // Draggable resize divider for dynamic shifting
                             Box(
                                 modifier = Modifier
-                                    .width(12.dp)
+                                    .width(10.dp)
                                     .fillMaxHeight()
                                     .pointerInput(totalWidthPx) {
                                         detectHorizontalDragGestures { change, dragAmount ->
@@ -232,14 +236,14 @@ fun ControllerScreen(
                             )
                         }
                     } else {
-                        // Portrait Split: Touchpad Top, Keyboard Bottom for thumb ergonomics
+                        // Portrait Split: Compact Touchpad Top, Tall Coding Keyboard Bottom
                         Column(
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             TouchpadArea(
                                 modifier = Modifier
-                                    .weight(0.46f)
+                                    .weight(0.34f)
                                     .fillMaxWidth(),
                                 sensitivity = state.settings.pointerSensitivity,
                                 accelerationEnabled = state.settings.pointerAcceleration,
@@ -260,8 +264,9 @@ fun ControllerScreen(
 
                             KeyboardArea(
                                 modifier = Modifier
-                                    .weight(0.54f)
+                                    .weight(0.66f)
                                     .fillMaxWidth(),
+                                codingBarEnabled = state.settings.codingBarEnabled,
                                 hapticsEnabled = state.settings.hapticFeedback,
                                 onTextInput = { text, mask -> viewModel.sendTextInput(text, mask) },
                                 onKeyPress = { code, mask -> viewModel.sendKeyPress(code, mask) },
@@ -298,7 +303,9 @@ fun ControllerScreen(
             onShowMouseButtonsChange = { viewModel.updateShowMouseButtons(it) },
             onHapticsChange = { viewModel.updateHapticFeedback(it) },
             onThemeModeChange = { viewModel.updateThemeMode(it) },
-            onLayoutModeChange = { viewModel.setLayoutMode(it) }
+            onLayoutModeChange = { viewModel.setLayoutMode(it) },
+            onCodingBarChange = { viewModel.updateCodingBarEnabled(it) },
+            onSplitRatioPreset = { viewModel.updateSplitRatio(it) }
         )
     }
 }
@@ -308,6 +315,7 @@ private fun TopControlBar(
     state: ControllerUiState,
     onOpenConnect: () -> Unit,
     onDisconnect: () -> Unit,
+    onToggleCodingBar: () -> Unit,
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -334,109 +342,124 @@ private fun TopControlBar(
         ConnectionState.Disconnected -> "Tap to Connect"
     }
 
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(36.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(ControllerPalette.chassisSurface())
-            .border(1.dp, ControllerPalette.chassisBorder(), RoundedCornerShape(12.dp))
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .border(1.dp, ControllerPalette.chassisBorder(), RoundedCornerShape(10.dp))
+            .padding(horizontal = 6.dp)
     ) {
-        // Left: Connection indicator + target device name
+        val compactBar = maxWidth < 560.dp
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onOpenConnect)
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
+            // Left: Connection indicator + target device name
+            Row(
                 modifier = Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(indicatorColor)
-            )
-            Text(
-                text = statusLabel,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // Right: Nav cluster, Keyboard toggle, Mouse toggle, Settings, Connect/Disconnect
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            // Android System Navigation buttons (Back / Home / Recents)
-            CompactIconButton(onClick = { onNav(NavigationType.BACK) }, contentDescription = "Back") {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(16.dp))
-            }
-            CompactIconButton(onClick = { onNav(NavigationType.HOME) }, contentDescription = "Home") {
-                Icon(Icons.Rounded.Home, contentDescription = "Home", modifier = Modifier.size(16.dp))
-            }
-            CompactIconButton(onClick = { onNav(NavigationType.RECENT_APPS) }, contentDescription = "Recents") {
-                Icon(Icons.Rounded.Apps, contentDescription = "Recents", modifier = Modifier.size(16.dp))
-            }
-
-            Spacer(Modifier.width(2.dp))
-
-            // Keyboard Toggle
-            ModeToggleChip(
-                active = state.settings.keyboardEnabled,
-                icon = { Icon(Icons.Rounded.Keyboard, contentDescription = "Keyboard", modifier = Modifier.size(15.dp)) },
-                label = "Key",
-                onClick = onToggleKeyboard
-            )
-
-            // Mouse / Touchpad Mode Toggle
-            ModeToggleChip(
-                active = state.settings.mouseEnabled,
-                icon = { Icon(Icons.Rounded.Mouse, contentDescription = "Touchpad", modifier = Modifier.size(15.dp)) },
-                label = "Pad",
-                onClick = onToggleMouse
-            )
-
-            // Settings Button
-            CompactIconButton(onClick = onOpenSettings, contentDescription = "Settings") {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings", modifier = Modifier.size(17.dp))
-            }
-
-            // Connect / Disconnect Button
-            val isConnectedOrTrying = conn !is ConnectionState.Disconnected && conn !is ConnectionState.Failed
-            Box(
-                modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (isConnectedOrTrying) Color(0xFFEF4444).copy(alpha = 0.16f)
-                        else ControllerPalette.accent().copy(alpha = 0.18f)
-                    )
-                    .border(
-                        1.dp,
-                        if (isConnectedOrTrying) Color(0xFFEF4444).copy(alpha = 0.6f)
-                        else ControllerPalette.accent(),
-                        RoundedCornerShape(8.dp)
-                    )
-                    .clickable {
-                        if (isConnectedOrTrying) onDisconnect() else onOpenConnect()
-                    }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center
+                    .clickable(onClick = onOpenConnect)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = if (isConnectedOrTrying) Icons.Rounded.LinkOff else Icons.Rounded.Link,
-                    contentDescription = if (isConnectedOrTrying) "Disconnect" else "Connect",
-                    tint = if (isConnectedOrTrying) Color(0xFFF87171) else ControllerPalette.accent(),
-                    modifier = Modifier.size(16.dp)
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(indicatorColor)
                 )
+                Text(
+                    text = statusLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Right: Nav cluster, Coding bar toggle, Keyboard toggle, Mouse toggle, Settings, Connect/Disconnect
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (!compactBar) {
+                    CompactIconButton(onClick = { onNav(NavigationType.BACK) }, contentDescription = "Back") {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", modifier = Modifier.size(16.dp))
+                    }
+                    CompactIconButton(onClick = { onNav(NavigationType.HOME) }, contentDescription = "Home") {
+                        Icon(Icons.Rounded.Home, contentDescription = "Home", modifier = Modifier.size(16.dp))
+                    }
+                    CompactIconButton(onClick = { onNav(NavigationType.RECENT_APPS) }, contentDescription = "Recents") {
+                        Icon(Icons.Rounded.Apps, contentDescription = "Recents", modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(2.dp))
+                }
+
+                // Coding Symbols Bar Toggle
+                if (state.settings.keyboardEnabled) {
+                    ModeToggleChip(
+                        active = state.settings.codingBarEnabled,
+                        icon = { Icon(Icons.Rounded.Code, contentDescription = "Code Symbols", modifier = Modifier.size(14.dp)) },
+                        label = if (compactBar) null else "Code",
+                        onClick = onToggleCodingBar
+                    )
+                }
+
+                // Keyboard Toggle
+                ModeToggleChip(
+                    active = state.settings.keyboardEnabled,
+                    icon = { Icon(Icons.Rounded.Keyboard, contentDescription = "Keyboard", modifier = Modifier.size(15.dp)) },
+                    label = if (compactBar) null else "Key",
+                    onClick = onToggleKeyboard
+                )
+
+                // Mouse / Touchpad Mode Toggle
+                ModeToggleChip(
+                    active = state.settings.mouseEnabled,
+                    icon = { Icon(Icons.Rounded.Mouse, contentDescription = "Touchpad", modifier = Modifier.size(15.dp)) },
+                    label = if (compactBar) null else "Pad",
+                    onClick = onToggleMouse
+                )
+
+                // Settings Button
+                CompactIconButton(onClick = onOpenSettings, contentDescription = "Settings") {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", modifier = Modifier.size(17.dp))
+                }
+
+                // Connect / Disconnect Button
+                val isConnectedOrTrying = conn !is ConnectionState.Disconnected && conn !is ConnectionState.Failed
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            if (isConnectedOrTrying) Color(0xFFEF4444).copy(alpha = 0.16f)
+                            else ControllerPalette.accent().copy(alpha = 0.18f)
+                        )
+                        .border(
+                            1.dp,
+                            if (isConnectedOrTrying) Color(0xFFEF4444).copy(alpha = 0.6f)
+                            else ControllerPalette.accent(),
+                            RoundedCornerShape(8.dp)
+                        )
+                        .clickable {
+                            if (isConnectedOrTrying) onDisconnect() else onOpenConnect()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isConnectedOrTrying) Icons.Rounded.LinkOff else Icons.Rounded.Link,
+                        contentDescription = if (isConnectedOrTrying) "Disconnect" else "Connect",
+                        tint = if (isConnectedOrTrying) Color(0xFFF87171) else ControllerPalette.accent(),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
     }
@@ -446,7 +469,7 @@ private fun TopControlBar(
 private fun ModeToggleChip(
     active: Boolean,
     icon: @Composable () -> Unit,
-    label: String,
+    label: String?,
     onClick: () -> Unit
 ) {
     Row(
@@ -462,17 +485,19 @@ private fun ModeToggleChip(
                 RoundedCornerShape(8.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = if (label != null) 8.dp else 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         icon()
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (active) ControllerPalette.accent() else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (active) ControllerPalette.accent() else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -484,8 +509,8 @@ private fun CompactIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(30.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(28.dp)
+            .clip(RoundedCornerShape(7.dp))
             .background(ControllerPalette.keySurface())
             .border(1.dp, ControllerPalette.keyBorder(), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),

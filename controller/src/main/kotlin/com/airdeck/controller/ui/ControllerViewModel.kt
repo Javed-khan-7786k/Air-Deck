@@ -220,6 +220,15 @@ class ControllerViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { repo.updateSplitRatio(ratio) }
     }
 
+    fun toggleCodingBar() {
+        val next = !currentSettings.value.codingBarEnabled
+        viewModelScope.launch { repo.updateCodingBarEnabled(next) }
+    }
+
+    fun updateCodingBarEnabled(enabled: Boolean) {
+        viewModelScope.launch { repo.updateCodingBarEnabled(enabled) }
+    }
+
     fun updateSensitivity(value: Float) {
         viewModelScope.launch { repo.updateSensitivity(value) }
     }
